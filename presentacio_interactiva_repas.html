@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repàs interactiu de tot el temari</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#16303d;--mute:#5b7482;--line:#cbd9e1;--ac:#0e6e8c;--ok:#1b7f4b;--okbg:#dff3e7;--ko:#b3261e;--kobg:#fbe3e1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1e26;--card:#182b36;--ink:#e6f0f5;--mute:#93aebb;--line:#2b4655;--ok:#5fd394;--okbg:#153a28;--ko:#ff8a80;--kobg:#42201e}}
+:root[data-theme="dark"]{--bg:#0f1e26;--card:#182b36;--ink:#e6f0f5;--mute:#93aebb;--line:#2b4655;--ok:#5fd394;--okbg:#153a28;--ko:#ff8a80;--kobg:#42201e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;line-height:1.4}
+main{max-width:980px;margin:0 auto;padding:12px 14px 20px;min-height:100vh;display:flex;flex-direction:column}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+nav button{flex:1;min-width:92px;padding:7px 4px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+nav button.on{border-color:var(--ac);background:var(--ac);color:#fff}
+.bar{height:6px;background:var(--line);border-radius:4px;margin-bottom:12px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px;width:0}
+#s{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+h1{font-size:2rem;margin:0 0 6px}h2{font-size:1.5rem;margin:0 0 4px;color:var(--ac)}
+.sub{color:var(--mute);margin:0 0 14px}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.cd{min-height:96px;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.cd b{display:block}.cd span{display:none;margin-top:6px;color:var(--ink)}
+.cd.on{border-color:var(--ac);background:var(--card)}.cd.on span{display:block}
+.cd:not(.on)::after{content:"Toca per descobrir-ho";display:block;margin-top:6px;font-size:.8rem;color:var(--mute)}
+.q{font-size:1.4rem;font-weight:700;margin:6px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.opts button{padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:1.05rem;font-weight:700;text-align:left;cursor:pointer}
+.opts button:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px;border-radius:12px;border-left:6px solid var(--line);background:var(--bg)}
+.fb.g{background:var(--okbg);border-color:var(--ok)}.fb.b{background:var(--kobg);border-color:var(--ko)}
+.ft{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.btn{padding:11px 20px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.s{background:var(--mute)}.btn:disabled{opacity:.4;cursor:default}
+.ag{display:grid;gap:8px;margin-top:10px}.ag button{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.res{display:grid;gap:8px;margin:12px 0}.res div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:10px;background:var(--bg);font-weight:700}
+.tag{font-size:.9rem;color:var(--mute);margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<nav id="nv" aria-label="Unitats"></nav>
+<div class="bar"><i id="pg"></i></div>
+<section id="s" aria-live="polite"></section>
+<div class="ft"><button class="btn s" id="pv">← Anterior</button><button class="btn" id="nx">Següent →</button></div>
+</main>
+<script>
+var U=[
+{k:"UD1.1",n:"Seguretat i higiene alimentàries",m:18,c:"#0e6e8c",
+cards:[["Tres tipus d’aliments insalubres","Alterat (canvia per la conservació), contaminat (té un agent estrany) i adulterat (es modifica a propòsit)."],["Tres punts d’una inspecció","Infraestructura, bones pràctiques de manipulació i autocontrol."],["Infecció o intoxicació?","Infecció: microorganismes vius. Intoxicació: toxines, i els símptomes surten a les poques hores."],["Què és un brot (BOA)?","Dues o més persones amb els mateixos símptomes pel mateix aliment. Primer pas: informar l’Autoritat Sanitària."],["Què és la traçabilitat?","Poder seguir el rastre de l’aliment per totes les etapes de la cadena."],["Caducitat o consum preferent?","Caducitat = seguretat. Consum preferent = qualitat."]],
+qz:[["La maionesa amb Salmonella, sense olor ni gust estranys, és un aliment…",["Alterat","Contaminat","Adulterat","Innocu"],1,"Té un agent biològic, encara que tingui un aspecte normal."],["Quina descripció correspon a una intoxicació alimentària?",["Microorganismes vius que es multipliquen","Toxines que provoquen símptomes a les poques hores","Una al·lèrgia al gluten","Una inspecció de sanitat"],1,"Les toxines actuen ràpid. La infecció la causen microorganismes vius."],["Qui forma part de la població de risc?",["Una dona embarassada","Un adult jove i sa","Un esportista","Un cuiner amb experiència"],0,"També ho són nens, persones grans, turistes i persones malaltes."]]},
+{k:"UD2.1",n:"Agents causants de la contaminació",m:18,c:"#b83227",
+cards:[["Tres tipus d’agents","Físics (cossos estranys), químics (substàncies tòxiques) i biològics (éssers vius)."],["Abiòtic o biòtic?","Abiòtic: no ve d’éssers vius (fitosanitaris, mercuri). Biòtic: ve d’éssers vius (micotoxines, biotoxines, histamina)."],["Dues xifres de la fregida","Acrilamida a partir de 120 ºC. Compostos polars: màxim 25 % a l’oli."],["Cadena epidemiològica","Agent causal → mecanisme de transmissió → hoste."],["Contaminació creuada","Directa (contacte) o indirecta (amb ganivets, taules o mans)."],["Pa amb floridura?","Rebutjar-lo sencer: les micotoxines poden haver envaït tot l’aliment."]],
+qz:[["Un fil d’un guant dins del plat és un agent…",["Físic","Químic","Biològic","Biòtic"],0,"És un cos estranger: agent físic."],["Quin és un agent químic biòtic?",["Residus de fitosanitaris","Mercuri","Histamina","Un cabell"],2,"La histamina la formen bacteris en peix mal conservat."],["Tallar pollastre cru i, amb el mateix ganivet, enciam és contaminació creuada…",["Directa","Indirecta","Física","Inexistent"],1,"El ganivet és el pas intermedi."]]},
+{k:"UD5.1",n:"Neteja, desinfecció i manteniment",m:18,c:"#1b7f4b",
+cards:[["Neteja, desinfecció i esterilització","Treu la brutícia · redueix els microorganismes · elimina tota forma de vida, espores incloses."],["Lleixiu","Aigua freda i superfície neta. És corrosiu: s’esbandeix de seguida."],["Àcid o alcalí?","Desincrustant: àcid (calç). Desgreixador: alcalí fort (greix)."],["Límit i prohibició","Diluir amb aigua com a màxim a 60 ºC i no barrejar productes."],["Què no s’usa i què va l’últim","No s’usen draps de cotó. El terra es neteja l’últim."],["Manteniment i plagues","Preventiu (programat) i correctiu (reparar). Contra plagues: prevenir primer; els químics només si la resta falla."]],
+qz:[["Quin producte dissol el greix de la campana extractora?",["Desgreixador alcalí fort","Desincrustant àcid","Lleixiu","Aigua freda"],0,"Els alcalins forts (pH 12-14) dissolen el greix orgànic."],["Com s’ha d’usar el lleixiu?",["Amb aigua freda i sobre superfície neta","Barrejat amb detergent","Escalfat per millorar-lo","Sobre restes de menjar"],0,"La calor desactiva el clor i la matèria orgànica l’inactiva."],["Quan s’apliquen tractaments químics contra plagues?",["Només si els altres mètodes no han funcionat","Sempre, com a primera mesura","Cada dia","Mai"],0,"Primer es prevé; els químics els aplica una empresa autoritzada."]]},
+{k:"UD5.2",n:"Productes de neteja i desinfecció",m:14,c:"#6c3fa0",
+cards:[["Quin ordre?","Primer netejar i després desinfectar."],["Indicació HA","Producte autoritzat per a la indústria alimentària (registre biocida)."],["Què és el GHS?","Sistema de l’ONU per classificar i etiquetar productes químics amb pictogrames."],["Pictogrames","Corrosiu, inflamable, comburent, explosiu, gas a pressió, perill greu per a la salut i perill per al medi ambient."],["Emmagatzemar químics","En una zona identificada i separada dels aliments, amb les fitxes de dades de seguretat a mà."],["Residus","Recipients amb tapa i pedal, retirada diària i olis usats a una empresa registrada."]],
+qz:[["Què significa HA a l’etiqueta d’un producte?",["Autoritzat per a la indústria alimentària","Només ús domèstic","Hipoal·lergènic","Alta agressivitat"],0,"HA = apte per a ús en la indústria alimentària."],["Quin pictograma indica cremades greus a la pell?",["Explosiu","Comburent","Corrosiu","Gas a pressió"],2,"El corrosiu també fa malbé els ulls i els metalls."],["On es porten els olis usats de la fregidora?",["A la pica","A una empresa registrada","Al contenidor general","Al vàter"],1,"No s’han de tirar mai a la pica."]]},
+{k:"UD5.3",n:"Normes d’higiene i manipulació",m:14,c:"#b46a00",
+cards:[["Reglament europeu","(CE) 852/2004: formació en higiene obligatòria per al personal."],["GPCH i APPCC","Les Guies de Pràctiques Correctes d’Higiene donen pautes per activitat i ajuden a aplicar l’APPCC."],["Higiene personal","Roba neta, calçat tancat i antilliscant, cabells recollits i cap joia."],["Rentat de mans","Quan: en començar, després d’interrupcions, de tocar aliments crus o d’anar al lavabo. Com: sabó líquid i tovallola d’un sol ús."],["Hàbits a evitar","Fumar, menjar, mastegar xiclet, tossir sobre els aliments i tocar diners."],["Declarar i cremades","S’han de comunicar ferides, infeccions i símptomes gastrointestinals. Cremades: 1r grau enrogiment, 2n butllofes, 3r carbonització."]],
+qz:[["Quan s’han de rentar les mans?",["En començar i després de cada interrupció o de tocar aliments crus","Només en acabar","Només si es veuen brutes","Un cop al dia"],0,"També després d’anar al lavabo o de tossir."],["Quin hàbit s’ha d’evitar?",["Mastegar xiclet","Portar els cabells recollits","Eixugar-se amb tovallola d’un sol ús","Portar calçat tancat"],0,"La saliva pot contenir microbis."],["Quina cremada produeix butllofes?",["De primer grau","De segon grau","De tercer grau","Cap"],1,"El tercer grau carbonitza i destrueix teixits."]]}];
+var S=[{t:"ti"},{t:"ag"}],first=[],sc=U.map(function(){return[0,0]});
+U.forEach(function(u,i){first[i]=S.length;S.push({t:"cd",u:i});u.qz.forEach(function(_,j){S.push({t:"qz",u:i,q:j})})});S.push({t:"en"});
+var cur=0,$=function(i){return document.getElementById(i)};
+function nav(){$("nv").innerHTML=U.map(function(u,i){var on=S[cur].u===i;return '<button class="'+(on?"on":"")+'" data-u="'+i+'">'+u.k+'</button>'}).join("");$("nv").querySelectorAll("button").forEach(function(b){b.onclick=function(){go(first[+b.dataset.u])}})}
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));draw()}
+function draw(){var s=S[cur],h="",u=U[s.u];document.documentElement.style.setProperty("--ac",u?u.c:"#0e6e8c");
+if(s.t==="ti")h='<h1>Repàs de tot el temari</h1><p class="sub">90 minuts · 5 unitats · targetes per descobrir i preguntes per respondre</p><p>Fes servir les fletxes del teclat o els botons. A cada unitat: primer, recordem amb les targetes; després, tres preguntes.</p>';
+else if(s.t==="ag")h='<h2>Programa de la sessió</h2><p class="sub">Toca una unitat per saltar-hi.</p><div class="ag">'+U.map(function(u,i){return '<button data-u="'+i+'"><span>'+u.k+' · '+u.n+'</span><span>'+u.m+' min</span></button>'}).join("")+'<button data-u="end"><span>Resultats i dubtes de l’examen</span><span>8 min</span></button></div>';
+else if(s.t==="cd"){h='<div class="tag">'+u.k+' · '+u.m+' min</div><h2>'+u.n+'</h2><p class="sub">Intenta respondre en veu alta abans de tocar cada targeta.</p><div class="grid">'+u.cards.map(function(c){return '<button class="cd" aria-expanded="false"><b>'+c[0]+'</b><span>'+c[1]+'</span></button>'}).join("")+'</div><p><button class="btn s" id="all">Descobreix-ho tot</button></p>'}
+else if(s.t==="qz"){var q=u.qz[s.q];h='<div class="tag">'+u.k+' · pregunta '+(s.q+1)+' de 3</div><p class="q">'+q[0]+'</p><div class="opts">'+q[1].map(function(o,k){return '<button data-k="'+k+'">'+o+'</button>'}).join("")+'</div><div id="fb"></div>'}
+else{var t=0,c=0;sc.forEach(function(x){c+=x[0];t+=x[1]});h='<h2>Resultats</h2><p class="sub">'+c+' encerts de '+t+' preguntes.</p><div class="res">'+U.map(function(u,i){return '<div><span>'+u.k+'</span><span>'+sc[i][0]+' / 3</span></div>'}).join("")+'</div><p>Repassa primer les unitats amb menys encerts. <b>Tres dubtes:</b> escriu en un paper tres coses de l’examen que encara no tens clares.</p><button class="btn s" id="rs">Torna a començar</button>'}
+$("s").innerHTML=h;$("pg").style.width=(100*cur/(S.length-1))+"%";$("pv").disabled=cur===0;$("nx").disabled=cur===S.length-1;nav();
+$("s").querySelectorAll(".ag button").forEach(function(b){b.onclick=function(){go(b.dataset.u==="end"?S.length-1:first[+b.dataset.u])}});
+$("s").querySelectorAll(".cd").forEach(function(b){b.onclick=function(){var o=b.classList.toggle("on");b.setAttribute("aria-expanded",o)}});
+if($("all"))$("all").onclick=function(){$("s").querySelectorAll(".cd").forEach(function(b){b.classList.add("on");b.setAttribute("aria-expanded","true")})};
+if($("rs"))$("rs").onclick=function(){sc=U.map(function(){return[0,0]});go(0)};
+if(s.t==="qz"){var q=U[s.u].qz[s.q],done=false;$("s").querySelectorAll(".opts button").forEach(function(b){b.onclick=function(){if(done)return;done=true;var k=+b.dataset.k,ok=k===q[2];sc[s.u][1]++;if(ok)sc[s.u][0]++;
+$("s").querySelectorAll(".opts button").forEach(function(x,n){x.disabled=true;if(n===q[2]){x.style.background="var(--okbg)";x.style.borderColor="var(--ok)"}else if(n===k){x.style.background="var(--kobg)";x.style.borderColor="var(--ko)"}});
+$("fb").innerHTML='<div class="fb '+(ok?"g":"b")+'"><b>'+(ok?"✅ Correcte!":"❌ La resposta correcta és: "+q[1][q[2]])+'</b><br>'+q[3]+'</div>'}})}}
+$("pv").onclick=function(){go(cur-1)};$("nx").onclick=function(){go(cur+1)};
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
+draw();
+</script>
+</body>
+</html>
