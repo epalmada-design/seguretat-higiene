@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servei sense al·lèrgens</title>
+<meta name="claude:search" content="Joc interactiu de cuina sobre al·lèrgies i intoleràncies alimentàries per a alumnes de restauració. Cada pregunta arriba com una comanda impresa al pas de la cuina: preguntes tipus test, cert o fals, detectar els 14 al·lèrgens d'un plat amb les seves icones. Té dibuixos de cuina a cada comanda i ordenar passos. Es pot jugar per equips, amb torns, cronòmetre, marcador i classificació final. Pensat per projectar a classe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, a lively kitchen game for 16-year-old cooks
+   IDEA the order tickets clipped to the steel pass of a restaurant kitchen
+   PICTURE the current ticket, printed on receipt paper, large in the centre; the rail above shows every ticket of the service
+   COLOUR tomato red band, brushed steel ground, cream receipt paper, basil green for correct, red stamp for mistakes
+   TYPE Rubik 800 display + Courier Prime for the printed tickets
+   LAYOUT red band with title and rail on top, ticket below centred at max 760px; phone: title, rail, ticket stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e4e7ea,#15181b);--ink:light-dark(#16191c,#eceff1);--band:light-dark(#d23f2c,#8f281b);--rail:light-dark(#aeb5bb,#3a4147);--paper:#fffcf3;--pink:#16191c;--ok:#2f7d3b;--ko:#c3301e;--muted:light-dark(#4d555c,#aab2b9)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.top{background:var(--band);color:#fff;padding:22px max(5vw,16px) 0}
+.head{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.92;max-width:52ch}
+.score{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:rgba(0,0,0,.22);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;border:3px solid transparent}
+.pill.cur{background:#fff;color:#16191c;border-color:var(--tc,#fff)}
+.pill b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pill span{font-size:13px;opacity:.9;display:block;max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tc);margin-right:5px;vertical-align:1px}
+.turn{display:inline-flex;align-items:center;gap:8px;background:var(--tc);color:#fff;border-radius:8px;padding:4px 12px;font-family:Rubik,system-ui,sans-serif;font-weight:700;font-size:16px;margin-bottom:12px}
+.setup label{display:block;font-family:Rubik,system-ui,sans-serif;font-weight:700;margin:16px 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg .op{min-width:52px;text-align:center}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.names div{display:flex;align-items:center;gap:8px}
+.names i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--tc)}
+.names input{width:100%;font:16px Rubik,system-ui,sans-serif;padding:10px 12px;border:2px solid #16191c;border-radius:10px;background:#fff;color:#16191c;min-height:46px}
+.names input:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.rank{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-family:Rubik,system-ui,sans-serif}
+.rank li{display:flex;align-items:center;gap:12px;border:2px solid #16191c;border-radius:10px;padding:10px 14px;background:#fff}
+.rank li:first-child{border-color:var(--tc);border-width:4px}
+.rank .pos{font-weight:800;font-size:22px;width:1.5em}
+.rank .nm{flex:1;font-weight:700}
+.rank .nm i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--tc);margin-right:8px}
+.rank .pt{font-weight:800;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank .pt small{text-align:right;font-size:15px}
+.rank small{display:block;font-weight:400;font-size:14px;color:#4d555c}
+.railwrap{max-width:1000px;margin:18px auto 0;position:relative;padding:0 0 14px}
+.bar{height:10px;border-radius:5px;background:linear-gradient(#e8ecef,#9aa3aa);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tix{display:flex;gap:6px;margin-top:-4px;padding:0 6px}
+.tk{flex:1;height:34px;background:var(--paper);border-radius:0 0 4px 4px;opacity:.45;position:relative;transition:transform .3s}
+.tk.now{opacity:1;transform:translateY(6px);box-shadow:inset 0 -5px 0 var(--tc)}
+.tk.ok,.tk.ko{box-shadow:inset 0 -5px 0 var(--tc)}
+.tk.ok{opacity:1;background:#cfe8d0}
+.tk.ko{opacity:1;background:#f6d0c9}
+.tk::after{content:"";position:absolute;left:50%;top:-2px;width:10px;height:6px;margin-left:-5px;background:#6c757d;border-radius:2px}
+main{padding:28px max(5vw,16px) 48px}
+.ticket{max-width:760px;margin:0 auto;background:var(--paper);color:var(--pink);font-family:"Courier Prime",ui-monospace,monospace;padding:26px clamp(18px,4vw,40px) 34px;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 30px -18px rgba(0,0,0,.45);--z:12px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 90deg,#0000 91deg) 50%/var(--z) 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 90deg,#0000 91deg) 50%/var(--z) 100%;padding-bottom:calc(34px + var(--z))}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2px dashed #b9b2a2;padding-bottom:10px;margin-bottom:16px;font-size:15px}
+.meta b{font-size:17px}
+.q{font-size:clamp(19px,2.6vw,23px);line-height:1.35;font-weight:700;margin:0 0 16px}
+.cat{float:right;width:clamp(56px,10vw,76px);height:auto;margin:0 0 8px 12px}
+.pic{display:block;width:min(220px,60%);height:auto;margin:6px auto 4px}
+.dish{display:flow-root}
+.clock{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm{display:inline-block;margin-left:12px;font-size:15px}
+.plat{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:16px;align-items:center}
+.dpic{width:100%;height:auto;display:block}
+@media(max-width:520px){.plat{grid-template-columns:minmax(0,1fr)}.dpic{max-width:260px;margin:0 auto}}
+.dish .plates{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.logo{flex:none;width:clamp(56px,8vw,72px);height:auto}
+.brand{display:flex;gap:14px;align-items:center}
+.dish{border:2px solid #16191c;padding:12px 14px;margin:0 0 16px}
+.dish h3{margin:0 0 6px;font-size:20px}
+.dish ul{margin:0;padding-left:20px}
+.hint{font-size:15px;color:#4d555c;margin:-6px 0 14px}
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:46px}
+.op{background:#fff;color:#16191c;border:2px solid #16191c;padding:10px 14px;text-align:left;font-family:Rubik,system-ui,sans-serif;font-size:16px;transition:background .15s,transform .1s}
+.op:hover:not(:disabled){background:#fff1c7}
+.op:active:not(:disabled){transform:translateY(1px)}
+.op:focus-visible,.go:focus-visible,.ghost:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.op.sel{background:#16191c;color:#fff}
+.op.right{background:#d6ecd7;border-color:var(--ok);color:#16191c}
+.op.wrong{background:#f8d6cf;border-color:var(--ko);color:#16191c}
+.op.miss{background:#fff;border-color:var(--ok);border-style:dashed;color:#16191c}
+.op.mine{box-shadow:0 0 0 3px var(--paper),0 0 0 6px #16191c;position:relative;font-weight:700}
+.op.mine::after{content:"Triada";position:absolute;top:-11px;right:10px;background:#16191c;color:#fff;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;line-height:1.5}
+.op.right.mine::after{content:"✓ Triada";background:var(--ok)}
+.op.wrong.mine::after{content:"✗ Triada";background:var(--ko)}
+.op:disabled{cursor:default}
+.al{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 10px}
+.al i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);display:grid;place-items:center}
+.al i svg{width:24px;height:24px;display:block}
+.op.sel .al i,.op.sel i{box-shadow:0 0 0 2px #fff}
+.seq{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none;counter-reset:s}
+.seq li{counter-increment:s;border:2px dashed #b9b2a2;border-radius:10px;padding:10px 12px 10px 46px;position:relative;min-height:46px;font-family:Rubik,system-ui,sans-serif}
+.seq li::before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:#16191c;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.seq li.f{border-style:solid;border-color:#16191c;background:#fff}
+.seq li.right{border-color:var(--ok);background:#d6ecd7}
+.seq li.wrong{border-color:var(--ko);background:#f8d6cf}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.go{background:var(--band);color:#fff;border:0;padding:12px 22px;font-family:Rubik,system-ui,sans-serif;font-weight:700;font-size:17px}
+.go:disabled{opacity:.45;cursor:default}
+.ghost{background:transparent;border:2px solid #16191c;color:#16191c;padding:10px 16px;font-family:Rubik,system-ui,sans-serif}
+.fb{margin-top:20px;border-top:2px dashed #b9b2a2;padding-top:16px;position:relative}
+.stamp{display:inline-block;border:3px solid currentColor;padding:2px 12px;font-weight:700;font-size:20px;transform:rotate(-4deg);margin-bottom:8px;font-family:Rubik,system-ui,sans-serif;letter-spacing:.02em}
+.stamp.ok{color:var(--ok)}.stamp.ko{color:var(--ko)}
+.fb p{margin:6px 0 0;font-size:16px;line-height:1.45}
+.end h2{font-family:Rubik,system-ui,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 8px}
+.big{font-size:clamp(48px,10vw,80px);font-weight:700;line-height:1;margin:10px 0}
+.rev{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.rev li{border-left:4px solid var(--ko);padding:4px 0 4px 12px;font-size:15px}
+.rev b{display:block;font-size:16px}
+.note{max-width:760px;margin:18px auto 0;font-size:14px;color:var(--muted)}
+.note a{color:inherit}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:8px 0 6px}
+.cd{min-height:96px;text-align:left;padding:12px 14px;border:2px solid #16191c;border-radius:12px;background:#fff;color:#16191c;font:inherit;font-family:Rubik,system-ui,sans-serif;cursor:pointer}
+.cd b{display:block;font-size:17px}.cd span{display:none;margin-top:6px;font-size:15px}
+.cd.on{background:#fff1c7}.cd.on span{display:block}
+.cd:not(.on)::after{content:"Toca per descobrir-ho";display:block;margin-top:6px;font-size:13px;color:#4d555c}
+.cd:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.keys{font-size:14px;color:#4d555c;margin-top:10px}
+.bytema{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-family:Rubik,system-ui,sans-serif}
+.bytema li{display:flex;justify-content:space-between;gap:10px;border:2px solid #16191c;border-radius:10px;padding:8px 12px;background:#fff}
+.bytema li.low{border-color:var(--ko);background:#f8d6cf}
+@media(min-width:1100px){.cd b{font-size:22px}.cd span{font-size:19px}.cd{min-height:120px}.keys{font-size:17px}.bytema li{font-size:20px}}
+.fs{background:rgba(0,0,0,.22);color:#fff;border:2px solid rgba(255,255,255,.6);padding:8px 14px;font-family:Rubik,system-ui,sans-serif;font-weight:700;font-size:15px;align-self:center}
+.fs:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+@media(min-width:1100px){
+.op.mine::after{font-size:15px;top:-13px}
+.head,.railwrap{max-width:1400px}
+h1{font-size:58px}
+.sub{font-size:20px;max-width:60ch}
+.pill{min-width:120px;padding:10px 18px}
+.pill b{font-size:38px}
+.pill span{font-size:17px;max-width:14ch}
+.tix{gap:8px}.tk{height:42px}
+.ticket{max-width:1280px;padding:34px 52px calc(44px + var(--z))}
+.meta{font-size:19px}.meta b{font-size:22px}
+.cat{width:96px}
+.turn{font-size:22px;padding:6px 16px}
+.q{font-size:34px}
+.hint{font-size:19px}
+.op{font-size:22px;min-height:64px;padding:14px 18px}
+.opts{gap:14px}
+.opts.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.al{font-size:20px}.al i{width:46px;height:46px}.al i svg{width:30px;height:30px}
+.plat{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px}
+.dish h3{font-size:28px}.dish li{font-size:21px}
+.seq li{font-size:21px;min-height:60px;padding:14px 16px 14px 56px}
+.seq li::before{width:30px;height:30px;font-size:16px;top:14px}
+.go{font-size:22px;padding:14px 28px}
+.ghost{font-size:19px}
+.stamp{font-size:28px}
+.fb p,.tm{font-size:21px}
+.end h2{font-size:46px}
+.rank li{font-size:22px;padding:14px 18px}.rank .pt{font-size:26px}.rank small{font-size:17px}
+.rev li{font-size:19px}.rev b{font-size:20px}
+.names input{font-size:20px;min-height:56px}
+.setup label{font-size:22px}
+.pic{width:min(260px,40%)}
+.note{max-width:1280px;font-size:16px}
+}
+@media(max-width:600px){.opts.two{grid-template-columns:minmax(0,1fr)}.score{width:100%}.pill{flex:1}.tix{gap:3px}}
+@media(prefers-reduced-motion:reduce){.tk{transition:none}.op{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="head">
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 48h52" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M10 45a22 22 0 0 1 44 0z" fill="#fff"/><circle cx="32" cy="20" r="4" fill="#fff"/><path d="M19 39a13 13 0 0 1 9-10" stroke="#d23f2c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/></svg><div>
+      <h1>Servei sense al·lèrgens</h1>
+      <p class="sub">UD6 · Al·lèrgies i intoleràncies. Cada comanda que entra al pas és una pregunta. Jugueu sols o per equips i feu un servei net!</p>
+    </div></div>
+    <div class="score"><div class="score" id="board"></div><button class="fs" id="rsb" type="button">Reinicia</button><button class="fs" id="fsb" type="button">Pantalla completa</button></div>
+  </div>
+  <div class="railwrap"><div class="bar"></div><div class="tix" id="tix"></div></div>
+</header>
+<main>
+  <article class="ticket" id="card" aria-live="polite"></article>
+  <p class="note">Basat en el llibre d'Altamar (UD6) i la presentació de classe. Més informació a l'<a href="https://acsa.gencat.cat/ca/seguretat-alimentaria/temes/allergies-intolerancies">ACSA: al·lèrgies i intoleràncies</a>.</p>
+</main>
+<script>
+{
+const K='#16191c';
+const CAT={
+"Conceptes":`<circle cx="32" cy="32" r="26" fill="#f6d0c9"/><path d="M32 12l16 6v12c0 11-7 18-16 22-9-4-16-11-16-22V18z" fill="#d23f2c"/><path d="M24 31l6 6 11-12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+"Normativa":`<circle cx="32" cy="32" r="26" fill="#dbe6f1"/><rect x="18" y="12" width="28" height="38" rx="3" fill="#fff" stroke="${K}" stroke-width="2.5"/><path d="M24 22h16M24 29h16M24 36h10" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="46" r="7" fill="#2f6fae"/><path d="M39 46l2 2 4-4" stroke="#fff" stroke-width="2" fill="none"/>`,
+"Al·lèrgens":`<circle cx="32" cy="32" r="26" fill="#f4e3bf"/><path d="M32 54V18" stroke="#b07a1e" stroke-width="3"/><g fill="#b07a1e"><ellipse cx="32" cy="13" rx="3.5" ry="6"/><ellipse cx="26" cy="24" rx="3.5" ry="6" transform="rotate(-30 26 24)"/><ellipse cx="38" cy="24" rx="3.5" ry="6" transform="rotate(30 38 24)"/><ellipse cx="26" cy="35" rx="3.5" ry="6" transform="rotate(-30 26 35)"/><ellipse cx="38" cy="35" rx="3.5" ry="6" transform="rotate(30 38 35)"/></g>`,
+"Anafilàxia":`<circle cx="32" cy="32" r="26" fill="#f6d0c9"/><g transform="rotate(-40 32 32)"><rect x="14" y="26" width="30" height="12" rx="6" fill="#f0a500" stroke="${K}" stroke-width="2.5"/><rect x="44" y="28" width="8" height="8" rx="2" fill="#2f6fae" stroke="${K}" stroke-width="2.5"/><rect x="20" y="29" width="14" height="6" rx="3" fill="#fff"/></g><path d="M46 10v10M41 15h10" stroke="#d23f2c" stroke-width="4" stroke-linecap="round"/>`,
+"Cereals":`<circle cx="32" cy="32" r="26" fill="#f4e3bf"/><path d="M24 54V20M40 54V20" stroke="#b07a1e" stroke-width="3"/><g fill="#b07a1e">${[24,40].map(x=>`<ellipse cx="${x}" cy="15" rx="3" ry="5"/><ellipse cx="${x-5}" cy="25" rx="3" ry="5" transform="rotate(-30 ${x-5} 25)"/><ellipse cx="${x+5}" cy="25" rx="3" ry="5" transform="rotate(30 ${x+5} 25)"/><ellipse cx="${x-5}" cy="35" rx="3" ry="5" transform="rotate(-30 ${x-5} 35)"/><ellipse cx="${x+5}" cy="35" rx="3" ry="5" transform="rotate(30 ${x+5} 35)"/>`).join("")}</g>`,
+"Intoleràncies":`<circle cx="32" cy="32" r="26" fill="#dbe6f1"/><path d="M22 14h20l-3 38H25z" fill="#fff" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M23 24h18l-2 27H25z" fill="#e9f0f6"/><path d="M14 46l36-28" stroke="#d23f2c" stroke-width="4" stroke-linecap="round"/>`,
+"Pla de control":`<circle cx="32" cy="32" r="26" fill="#d6ecd7"/><rect x="17" y="13" width="30" height="40" rx="3" fill="#fff" stroke="${K}" stroke-width="2.5"/><rect x="25" y="9" width="14" height="8" rx="2" fill="#2f7d3b"/><g stroke="#2f7d3b" stroke-width="3" fill="none" stroke-linecap="round"><path d="M22 26l3 3 5-5M22 37l3 3 5-5"/></g><path d="M34 27h8M34 38h8" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/>`,
+"Sala":`<circle cx="32" cy="32" r="26" fill="#f4e3bf"/><path d="M12 42h40" stroke="${K}" stroke-width="3" stroke-linecap="round"/><path d="M15 40a17 17 0 0 1 34 0z" fill="#c9ced3" stroke="${K}" stroke-width="2.5"/><circle cx="32" cy="21" r="3" fill="${K}"/><path d="M24 33a9 9 0 0 1 6-7" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+"Detecta":`<circle cx="32" cy="32" r="26" fill="#f6d0c9"/><circle cx="28" cy="28" r="12" fill="#fff" stroke="${K}" stroke-width="3.5"/><path d="M37 37l11 11" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M22 25a7 7 0 0 1 5-4" stroke="#d23f2c" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+"Ordena":`<circle cx="32" cy="32" r="26" fill="#e3d6ea"/><g fill="#7b4d8f"><circle cx="20" cy="20" r="5"/><circle cx="20" cy="32" r="5"/><circle cx="20" cy="44" r="5"/></g><g fill="#fff" font-size="7" font-weight="700" text-anchor="middle" font-family="Rubik,sans-serif"><text x="20" y="22.5">1</text><text x="20" y="34.5">2</text><text x="20" y="46.5">3</text></g><path d="M29 20h17M29 32h17M29 44h17" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`
+};
+const CHEF=`<svg viewBox="0 0 160 140" class="pic" aria-hidden="true"><ellipse cx="80" cy="132" rx="62" ry="6" fill="#000" opacity=".12"/><path d="M28 112h104l-8 18H36z" fill="#c9ced3" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M36 112a44 44 0 0 1 88 0z" fill="#e8ecef" stroke="${K}" stroke-width="3"/><path d="M52 98a30 30 0 0 1 20-26" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="80" cy="62" r="6" fill="${K}"/><g fill="#fff" stroke="${K}" stroke-width="3"><path d="M60 46h40v-6H60z"/><path d="M58 40c-14 0-16-22 0-22 2-12 20-14 24-4 6-10 24-6 22 6 14 0 14 20 0 20z"/></g><g stroke="#d23f2c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M132 40c4-6 4-10 0-16M142 46c6-8 6-16 0-24"/></g></svg>`;
+const PL=`<ellipse cx="80" cy="104" rx="70" ry="10" fill="#000" opacity=".12"/><ellipse cx="80" cy="96" rx="72" ry="22" fill="#fff" stroke="${K}" stroke-width="2.5"/><ellipse cx="80" cy="94" rx="54" ry="14" fill="#f2efe6"/>`;
+const DSH={
+"Pizza barbacoa":`${PL}<ellipse cx="80" cy="82" rx="58" ry="26" fill="#e3a857" stroke="${K}" stroke-width="2.5"/><ellipse cx="80" cy="80" rx="49" ry="20" fill="#c8402a"/><path d="M44 78c10-6 22 6 34-2s26 6 36 0" stroke="#5a2a14" stroke-width="3" fill="none" opacity=".6"/><g fill="#fff6d8"><ellipse cx="60" cy="74" rx="9" ry="5"/><ellipse cx="94" cy="72" rx="10" ry="5"/><ellipse cx="80" cy="88" rx="11" ry="5"/><ellipse cx="106" cy="86" rx="7" ry="4"/></g><g fill="none" stroke="#3f8f4a" stroke-width="3" stroke-linecap="round"><path d="M70 70a5 5 0 0 1 8 2"/><path d="M50 88a5 5 0 0 1 8-1"/><path d="M98 92a5 5 0 0 1 8-1"/></g><g fill="#8a3b2a"><rect x="84" y="78" width="7" height="4" rx="1"/><rect x="62" y="82" width="7" height="4" rx="1"/><rect x="104" y="76" width="6" height="4" rx="1"/></g>`,
+"Paella de marisc":`<ellipse cx="80" cy="104" rx="72" ry="9" fill="#000" opacity=".12"/><path d="M2 82h14M144 82h14" stroke="${K}" stroke-width="6" stroke-linecap="round"/><ellipse cx="80" cy="86" rx="66" ry="22" fill="#4a4f55" stroke="${K}" stroke-width="2.5"/><ellipse cx="80" cy="82" rx="60" ry="18" fill="#e9b52f"/><g fill="#d9a21b">${Array.from({length:40},(x,i)=>`<circle cx="${28+((i*37)%104)}" cy="${70+((i*13)%24)}" r="1.4"/>`).join("")}</g><g fill="#e2572b" stroke="${K}" stroke-width="1.5"><path d="M44 74a10 10 0 1 1 14 8l-4-4a5 5 0 1 0-6-4z"/><path d="M96 70a10 10 0 1 1 14 8l-4-4a5 5 0 1 0-6-4z"/><path d="M66 88a10 10 0 1 1 14 8l-4-4a5 5 0 1 0-6-4z"/></g><g fill="#2b2f45" stroke="${K}" stroke-width="1.5"><ellipse cx="84" cy="76" rx="9" ry="5" transform="rotate(-20 84 76)"/><ellipse cx="116" cy="88" rx="9" ry="5" transform="rotate(15 116 88)"/><ellipse cx="42" cy="90" rx="9" ry="5" transform="rotate(10 42 90)"/></g><g fill="#f4e7c8" stroke="${K}" stroke-width="1.2"><ellipse cx="62" cy="76" rx="5" ry="3"/><ellipse cx="102" cy="90" rx="5" ry="3"/></g><path d="M118 70l14 2-6 8z" fill="#f6e04a" stroke="${K}" stroke-width="1.5"/>`,
+"Amanida Waldorf":`<ellipse cx="80" cy="106" rx="58" ry="8" fill="#000" opacity=".12"/><path d="M22 70h116c-4 22-26 34-58 34S26 92 22 70z" fill="#fff" stroke="${K}" stroke-width="2.5"/><path d="M30 70c6-16 26-22 50-22s44 6 50 22z" fill="#8cc152"/><g fill="#c8e08f" stroke="#5f8a2e" stroke-width="1.2"><rect x="44" y="58" width="12" height="6" rx="2" transform="rotate(-12 50 61)"/><rect x="94" y="56" width="12" height="6" rx="2" transform="rotate(10 100 59)"/><rect x="70" y="62" width="12" height="6" rx="2"/></g><g fill="#fff4dc" stroke="#c8402a" stroke-width="2"><rect x="58" y="52" width="9" height="9" rx="1.5"/><rect x="104" y="62" width="9" height="9" rx="1.5"/><rect x="36" y="62" width="9" height="9" rx="1.5"/></g><g fill="#8a5a2b"><path d="M80 50c4-4 10 0 7 4s-10 3-7-4z"/><path d="M118 62c4-4 10 0 7 4s-10 3-7-4z"/><path d="M48 50c4-4 10 0 7 4s-10 3-7-4z"/></g><path d="M50 66c8 4 16-2 24 2s16-2 24 2" stroke="#fffbe8" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+"Hummus amb pa de pita":`${PL}<ellipse cx="72" cy="86" rx="40" ry="16" fill="#e6c98e" stroke="${K}" stroke-width="2.5"/><path d="M50 86c6-8 30-10 44 0-10 6-30 6-44 0z" fill="#d8b46c"/><ellipse cx="72" cy="86" rx="10" ry="4" fill="#c9a227" opacity=".85"/><g fill="#c8402a"><circle cx="60" cy="84" r="1.5"/><circle cx="82" cy="82" r="1.5"/><circle cx="76" cy="90" r="1.5"/><circle cx="66" cy="90" r="1.5"/></g><g fill="#e3a857" stroke="${K}" stroke-width="2"><path d="M110 70l34 10-26 18z"/><path d="M106 84l34 6-28 14z"/></g><g fill="#3f8f4a"><ellipse cx="88" cy="80" rx="3" ry="1.5"/><ellipse cx="58" cy="80" rx="3" ry="1.5"/></g>`,
+"Crema catalana":`<ellipse cx="80" cy="104" rx="56" ry="8" fill="#000" opacity=".12"/><path d="M28 74h104v18c0 8-23 12-52 12s-52-4-52-12z" fill="#b8603a" stroke="${K}" stroke-width="2.5"/><path d="M28 80h104M28 88h104" stroke="#8d4528" stroke-width="2" opacity=".6"/><ellipse cx="80" cy="74" rx="52" ry="14" fill="#cf7a2e" stroke="${K}" stroke-width="2.5"/><ellipse cx="80" cy="74" rx="44" ry="10" fill="#e09a3c"/><path d="M58 70l10 4 6-3 9 5M92 72l8-2 6 4" stroke="#8d4a14" stroke-width="1.8" fill="none"/><path d="M60 68c8-4 18-4 24-2" stroke="#fff" stroke-width="2.5" opacity=".7" fill="none" stroke-linecap="round"/><g transform="rotate(-18 120 52)"><rect x="96" y="48" width="44" height="7" rx="3.5" fill="#8a5a2b" stroke="${K}" stroke-width="1.5"/><path d="M100 51.5h36" stroke="#6a3f1b" stroke-width="1.2"/></g>`,
+"Broquetes de pollastre satai":`${PL}<g stroke="#c9a46a" stroke-width="3" stroke-linecap="round"><path d="M14 74l108 14"/><path d="M18 90l108 12"/></g><g fill="#e0a04a" stroke="${K}" stroke-width="2">${[0,1,2,3].map(i=>`<rect x="${34+i*20}" y="${70+i*2.6}" width="16" height="12" rx="4"/><rect x="${38+i*20}" y="${86+i*2.2}" width="16" height="12" rx="4"/>`).join("")}</g><g fill="#a8601e" opacity=".7">${[0,1,2,3].map(i=>`<path d="M${36+i*20} ${74+i*2.6}h12M${40+i*20} ${90+i*2.2}h12" stroke="#a8601e" stroke-width="2"/>`).join("")}</g><ellipse cx="132" cy="72" rx="18" ry="9" fill="#fff" stroke="${K}" stroke-width="2.5"/><ellipse cx="132" cy="71" rx="13" ry="6" fill="#b5732e"/><g fill="#5b3415"><circle cx="128" cy="70" r="1.3"/><circle cx="136" cy="72" r="1.3"/></g><g fill="#3f8f4a"><ellipse cx="60" cy="66" rx="4" ry="2" transform="rotate(-30 60 66)"/><ellipse cx="96" cy="104" rx="4" ry="2" transform="rotate(20 96 104)"/></g>`
+};
+const IC=[
+'<path d="M12 22V6" stroke="#fff" stroke-width="1.6" fill="none"/><g fill="#fff"><ellipse cx="12" cy="4.5" rx="1.6" ry="2.6"/><ellipse cx="9.6" cy="9" rx="1.5" ry="2.6" transform="rotate(-30 9.6 9)"/><ellipse cx="14.4" cy="9" rx="1.5" ry="2.6" transform="rotate(30 14.4 9)"/><ellipse cx="9.6" cy="13.5" rx="1.5" ry="2.6" transform="rotate(-30 9.6 13.5)"/><ellipse cx="14.4" cy="13.5" rx="1.5" ry="2.6" transform="rotate(30 14.4 13.5)"/><ellipse cx="9.8" cy="18" rx="1.4" ry="2.4" transform="rotate(-30 9.8 18)"/><ellipse cx="14.2" cy="18" rx="1.4" ry="2.4" transform="rotate(30 14.2 18)"/></g>',
+'<path d="M18 7a7 7 0 1 0-6 12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M12 19l-4 3h7z" fill="#fff"/><circle cx="17" cy="6" r="1" fill="#fff"/><path d="M18 6c2-2 3-3 4-3M18 7c2 0 3 0 4 1" stroke="#fff" stroke-width="1" fill="none"/>',
+'<path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z" fill="#fff"/>',
+'<path d="M3 12c3-5 10-6 14 0-4 6-11 5-14 0z" fill="#fff"/><path d="M16 12l6-4v8z" fill="#fff"/><circle cx="7" cy="11" r="1.1" fill="var(--c)"/>',
+'<path d="M9 3a5 5 0 0 1 4.5 7.2 5 5 0 1 1-6 6A5 5 0 0 1 9 3z" fill="#fff" transform="rotate(-20 12 12)"/><g fill="var(--c)"><circle cx="9" cy="8" r=".8"/><circle cx="14" cy="16" r=".8"/><circle cx="11" cy="13" r=".8"/></g>',
+'<path d="M4 18C4 9 12 4 20 5c0 9-8 14-16 13z" fill="#fff"/><g fill="var(--c)"><circle cx="9" cy="14" r="2"/><circle cx="12.5" cy="11" r="2"/><circle cx="16" cy="8" r="2"/></g>',
+'<path d="M9 2h6v3l2 4v13H7V9l2-4z" fill="#fff"/><rect x="7" y="12" width="10" height="5" fill="var(--c)" opacity=".35"/>',
+'<path d="M5 13a7 7 0 0 0 14 0z" fill="#fff"/><path d="M4 12c0-4 3.5-6 8-6s8 2 8 6z" fill="#fff" opacity=".75"/><path d="M12 6V3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+'<g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M8 22V10"/><path d="M12 22V8"/><path d="M16 22V10"/></g><g fill="#fff"><circle cx="7" cy="6" r="2.4"/><circle cx="12" cy="4.5" r="2.6"/><circle cx="17" cy="6" r="2.4"/></g>',
+'<rect x="7" y="8" width="10" height="13" rx="2" fill="#fff"/><rect x="8.5" y="4" width="7" height="4" fill="#fff" opacity=".8"/><path d="M11 2h2v2h-2z" fill="#fff"/><circle cx="12" cy="14.5" r="2" fill="var(--c)"/>',
+'<g fill="#fff"><ellipse cx="7" cy="8" rx="1.6" ry="2.6" transform="rotate(-25 7 8)"/><ellipse cx="13" cy="6" rx="1.6" ry="2.6" transform="rotate(20 13 6)"/><ellipse cx="17.5" cy="11" rx="1.6" ry="2.6" transform="rotate(-40 17.5 11)"/><ellipse cx="9" cy="14" rx="1.6" ry="2.6" transform="rotate(35 9 14)"/><ellipse cx="14" cy="17" rx="1.6" ry="2.6" transform="rotate(-15 14 17)"/><ellipse cx="6" cy="19" rx="1.6" ry="2.6" transform="rotate(60 6 19)"/></g>',
+'<path d="M6 3h12c0 6-2 9-6 9s-6-3-6-9z" fill="#fff"/><path d="M12 12v7M8 21h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 7h10c-.4 3-2 4-5 4s-4.6-1-5-4z" fill="var(--c)" opacity=".45"/>',
+'<path d="M12 22V9" stroke="#fff" stroke-width="1.6"/><g fill="#fff"><circle cx="12" cy="4" r="2.2"/><circle cx="9.5" cy="8" r="2"/><circle cx="14.5" cy="8" r="2"/><circle cx="9.5" cy="12" r="2"/><circle cx="14.5" cy="12" r="2"/><path d="M12 18c-3 0-5-1-6-3 3 0 5 1 6 3zM12 18c3 0 5-1 6-3-3 0-5 1-6 3z"/></g>',
+'<path d="M12 4L3 15c2 3 5 5 9 5s7-2 9-5z" fill="#fff"/><g stroke="var(--c)" stroke-width="1.1"><path d="M12 5v14M12 5L7 18M12 5l5 13M12 5L4 15M12 5l8 10"/></g><rect x="9.5" y="19" width="5" height="3" rx="1" fill="#fff"/>'
+];
+const AL=[["Gluten","#b07a1e"],["Crustacis","#d9572b"],["Ous","#d9a21b"],["Peix","#2f6fae"],["Cacauets","#8a5a2b"],["Soja","#5f8a2e"],["Llet","#5b7c99"],["Fruits amb clofolla","#7a4b2a"],["Api","#3f8f4a"],["Mostassa","#b8960f"],["Sèsam","#a0783c"],["Sulfits","#7b4d8f"],["Tramussos","#c27b14"],["Mol·luscs","#2b8a8a"]];
+const Q=[
+{t:"mc",c:"Conceptes",q:"Quin sistema del cos reacciona en una al·lèrgia alimentària?",o:["El sistema digestiu","El sistema immunitari","El sistema nerviós","El sistema circulatori"],a:1,e:"A l'al·lèrgia, el sistema immunitari fabrica anticossos IgE contra una proteïna de l'aliment. A la intolerància no hi intervé."},
+{t:"mc",c:"Conceptes",q:"Com es diuen els anticossos que produeixen les persones al·lèrgiques?",o:["IgA","IgG","IgE","IgM"],a:2,e:"IgE, la immunoglobulina E."},
+{t:"mc",c:"Conceptes",q:"Al·lèrgia o intolerància? «L'organisme no té prou lactasa per digerir la lactosa.»",o:["Al·lèrgia","Intolerància"],a:1,e:"És una intolerància: falta un enzim, no hi intervé el sistema immunitari."},
+{t:"mc",c:"Conceptes",q:"Al·lèrgia o intolerància? «Unes simples traces poden provocar un xoc anafilàctic.»",o:["Al·lèrgia","Intolerància"],a:0,e:"L'anafilàxia és la reacció al·lèrgica més greu. No hi ha cap quantitat mínima segura."},
+{t:"mc",c:"Conceptes",q:"Al·lèrgia o intolerància? «Els símptomes poden trigar fins a 2 hores i són digestius.»",o:["Al·lèrgia","Intolerància"],a:1,e:"Les intoleràncies són més lentes i difícils de relacionar amb la causa. Les al·lèrgies solen sortir en menys de 30 minuts."},
+{t:"mc",c:"Conceptes",q:"Per quines vies pot entrar un al·lergogen al cos?",o:["Només menjant-lo","Ingesta, contacte amb la pell i inhalació","Només per la pell","Només respirant"],a:1,e:"També per contacte i inhalació, per exemple amb els vapors de cocció del peix."},
+{t:"mc",c:"Normativa",q:"Quin reglament europeu fixa els 14 al·lèrgens de declaració obligatòria?",o:["Reglament (UE) 852/2004","Reglament (UE) 1169/2011","Reial decret 126/2015","Reglament (CE) 178/2002"],a:1,e:"El Reglament (UE) 1169/2011, sobre la informació alimentària facilitada al consumidor."},
+{t:"mc",c:"Normativa",q:"Quina norma obliga els restaurants a Espanya a informar dels al·lèrgens de cada plat?",o:["Reial decret 126/2015","Reglament (UE) 1169/2011","Llei de residus","Pla APPCC"],a:0,e:"El RD 126/2015. La informació ha d'estar disponible abans que el client faci la comanda."},
+{t:"mc",c:"Al·lèrgens",q:"A partir de quina quantitat cal declarar els sulfits?",o:["Sempre, sigui quina sigui","Més de 10 mg/kg o 10 mg/l","Més de 100 mg/kg","Només si són naturals"],a:1,e:"Diòxid de sofre i sulfits en concentracions superiors a 10 mg/kg o 10 mg/l."},
+{t:"mc",c:"Al·lèrgens",q:"Quin d'aquests NO és un dels 14 al·lèrgens obligatoris?",o:["Api","Tramussos","Préssec","Mostassa"],a:2,e:"El préssec no és a la llista, però a Espanya hi ha moltes al·lèrgies. Per això cal informar de tots els ingredients."},
+{t:"mc",c:"Al·lèrgens",q:"El cacauet, botànicament, és…",o:["Un fruit amb clofolla","Una llavor","Un llegum","Un cereal"],a:2,e:"És un llegum, com els cigrons. El pinyó és una llavor. Pel seu poder al·lergènic sovint s'inclouen amb la fruita seca."},
+{t:"mc",c:"Al·lèrgens",q:"Quin al·lergogen ocult pot amagar el vinagre?",o:["Peix","Sulfits","Ou","Cacauet"],a:1,e:"El vinagre pot contenir sulfits, soja, api…"},
+{t:"mc",c:"Al·lèrgens",q:"Quines al·lèrgies són les més freqüents en infants fins a 5 anys?",o:["Fruita, fruits secs i marisc","Llet, ou i peix","Sèsam i cacauet","Api i mostassa"],a:1,e:"Llet, ou i peix. Les de llet i ou solen disminuir amb l'edat; la de peix tendeix a persistir."},
+{t:"mc",c:"Anafilàxia",q:"Una clienta té una anafilàxia i vomita. Com la col·loques?",o:["Ajaguda de cara amunt amb les cames aixecades","Asseguda en una cadira","De costat","Dreta i caminant"],a:2,e:"De costat si vomita; incorporada si li costa respirar; si no, de cara amunt amb les cames aixecades."},
+{t:"mc",c:"Anafilàxia",q:"On es clava l'autoinjector d'adrenalina?",o:["Al braç, a la part interna","A la part externa de la cuixa, en angle recte","A l'abdomen","Al gluti, en diagonal"],a:1,e:"A la cara externa de la cuixa, en angle recte, fins i tot a través de la roba. Es manté premut 10 segons."},
+{t:"mc",c:"Intoleràncies",q:"Com es diu l'enzim que divideix la lactosa?",o:["Amilasa","Lactasa","Pepsina","Lipasa"],a:1,e:"La lactasa separa la lactosa en glucosa i galactosa perquè es puguin absorbir."},
+{t:"mc",c:"Intoleràncies",q:"Quina quantitat màxima de lactosa permet el segell «sense lactosa» (AESAN)?",o:["0,01 %","1 %","0,5 %","5 %"],a:0,e:"Un màxim del 0,01 % de lactosa."},
+{t:"mc",c:"Intoleràncies",q:"Per a una persona celíaca, els productes a granel i artesanals són…",o:["Genèrics","Convencionals","Específics","No aptes"],a:3,e:"No aptes, pel risc de contaminació creuada."},
+{t:"mc",c:"Intoleràncies",q:"Quina d'aquestes opcions NO és apta per a una persona celíaca?",o:["Quinoa","Arròs","Sègol","Blat de moro"],a:2,e:"El sègol té gluten, com el blat, l'ordi i la civada. Quinoa, fajol, arròs i blat de moro en són alternatives."},
+{t:"mc",c:"Pla de control",q:"Primer pas del Pla: què demanes al proveïdor?",o:["La factura","La fitxa tècnica amb la declaració d'al·lergògens","Una mostra gratuïta","El carnet de manipulador"],a:1,e:"Sense la fitxa tècnica o una declaració d'al·lergògens, no s'accepta el producte."},
+{t:"mc",c:"Pla de control",q:"On guardes els productes lliures d'al·lergògens?",o:["A les prestatgeries de baix","A les prestatgeries superiors, separats i en recipients hermètics","Barrejats amb la resta","A terra, a prop de la porta"],a:1,e:"A dalt (perquè no els caigui res a sobre), separats i en recipients hermètics, nets i etiquetats."},
+{t:"mc",c:"Pla de control",q:"Quan cuines el plat sense al·lergògens?",o:["Al final del servei","Abans que la resta d'elaboracions","Alhora que els altres","Quan hi hagi temps"],a:1,e:"Primer, amb estris i equips específics i, si es pot, en una zona neta i independent."},
+{t:"mc",c:"Pla de control",q:"Què fas amb la fregidora abans de fregir per a un client al·lèrgic?",o:["Res, l'oli calent ho desinfecta tot","Netejar-la i canviar l'oli; millor oli específic","Afegir-hi més oli","Apujar la temperatura"],a:1,e:"L'oli pot tenir restes de peix, marisc, farina, pa ratllat o fruita seca."},
+{t:"mc",c:"Pla de control",q:"Si un client té una reacció per un plat del restaurant, la responsabilitat és…",o:["Del client, per no avisar","Del proveïdor","De l'establiment, que serà sancionat","De ningú"],a:2,e:"La responsabilitat recau sobre l'establiment."},
+{t:"mc",c:"Pla de control",q:"A l'etiqueta d'un producte envasat, com han d'aparèixer els al·lèrgens?",o:["Al final, en lletra petita","Destacats dins la llista d'ingredients (negreta, majúscula, subratllat…)","No cal posar-los","Només amb un dibuix"],a:1,e:"Destacats dins la llista d'ingredients, i cal indicar si pot contenir traces."},
+{t:"tf",c:"Sala",q:"El maître torna una amanida perquè el client és al·lèrgic a l'ou. Treus l'ou dur i la tornes a servir.",a:false,e:"Mai! Hi poden quedar traces. Cal preparar un plat nou, amb estris nets."},
+{t:"tf",c:"Al·lèrgens",q:"L'efecte al·lergènic de la fruita seca desapareix amb la cocció.",a:false,e:"Resisteix la temperatura i la cocció."},
+{t:"tf",c:"Al·lèrgens",q:"Existeix una quantitat mínima de traces que és segura per a tothom.",a:false,e:"No hi ha llindar mínim: depèn de la sensibilitat de cada persona."},
+{t:"tf",c:"Al·lèrgens",q:"La proteïna del peix pot viatjar pels vapors de cocció.",a:true,e:"Per això cal separar les elaboracions calentes (armari calent o bany Maria)."},
+{t:"tf",c:"Anafilàxia",q:"Si dubtes si és anafilàxia, és millor esperar abans de posar l'autoinjector.",a:false,e:"Si hi ha dubte, s'injecta. És una emergència sanitària."},
+{t:"tf",c:"Anafilàxia",q:"Després de posar l'adrenalina, si la persona millora ja no cal anar al metge.",a:false,e:"Cal trucar al 112 i anar al centre mèdic encara que millori."},
+{t:"tf",c:"Normativa",q:"La informació d'al·lèrgens s'ha de donar al client abans que faci la comanda.",a:true,e:"Amb icones a la carta, un QR, la web o l'app, o de paraula."},
+{t:"tf",c:"Intoleràncies",q:"La intolerància a la lactosa és una al·lèrgia a la llet.",a:false,e:"No: és digestiva (manca de lactasa). L'al·lèrgia a la proteïna de la llet implica el sistema immunitari."},
+{t:"tf",c:"Pla de control",q:"Per netejar, és millor la neteja humida que l'escombrat en sec.",a:true,e:"La neteja seca aixeca partícules que poden contaminar altres aliments."},
+{t:"dish",c:"Detecta",d:"Pizza barbacoa",i:["Massa de farina de blat","Carn picada (additiu: sulfits)","Bacó (additius: soja i lactosa)","Mozzarella (additiu: lecitina d'ou)","Salsa amb anxoves","Mostassa en gra","Vinagre (sulfits)"],a:[0,11,5,6,2,3,9],e:"Fixa't en els al·lergògens ocults dels additius: soja i lactosa al bacó, ou a la mozzarella, peix a la salsa d'anxoves."},
+{t:"dish",c:"Detecta",d:"Paella de marisc",i:["Arròs","Gambes","Musclos i calamars","Fumet de peix","Vi blanc","Oli d'oliva i sal"],a:[1,13,3,11],e:"Gamba és crustaci; musclo i calamar són mol·luscs; el vi porta sulfits. L'arròs no té gluten."},
+{t:"dish",c:"Detecta",d:"Amanida Waldorf",i:["Poma","Api","Nous","Maionesa (ou, oli i mostassa)"],a:[8,7,2,9],e:"Api, fruits amb clofolla (nous), ou i mostassa: quatre dels 14 en un plat senzill."},
+{t:"dish",c:"Detecta",d:"Hummus amb pa de pita",i:["Cigrons","Tahina (pasta de sèsam)","Suc de llimona","Oli d'oliva","Pa de pita de blat"],a:[10,0],e:"La tahina és sèsam. El pa de pita és de blat (gluten). Els cigrons no són dels 14."},
+{t:"dish",c:"Detecta",d:"Crema catalana",i:["Llet","Rovells d'ou","Sucre","Pell de llimona i canyella","Midó de blat de moro"],a:[6,2],e:"Llet i ou. Compte: el blat de moro no té gluten."},
+{t:"dish",c:"Detecta",d:"Broquetes de pollastre satai",i:["Pollastre","Salsa de cacauet","Salsa de soja (soja i blat)","Llet de coco","Coriandre"],a:[4,5,0],e:"La salsa de soja normal porta blat: gluten! El coco no és un dels 14."},
+{t:"order",c:"Ordena",q:"Ordena els passos per fer servir l'autoinjector d'adrenalina.",s:["Treure la protecció de seguretat","Clavar-lo a la part externa de la cuixa, en angle recte","Mantenir-lo premut 10 segons","Retirar-lo i fregar la zona","Trucar al 112 i anar al centre mèdic"],e:"Encara que la persona millori, sempre cal atenció mèdica."},
+{t:"order",c:"Ordena",q:"Ordena les quatre etapes del Pla de control d'al·lergògens.",s:["Adquisició de matèries primeres","Emmagatzematge","Preparació dels aliments","Servei o venda i informació"],e:"De la compra fins que el plat arriba al client."},
+{t:"multi",c:"Cereals",q:"Marqueu tots els cereals que porten gluten.",o:["Blat","Arròs","Sègol","Blat de moro","Ordi","Quinoa","Civada","Espelta","Fajol (blat negre)","Kamut"],a:[0,2,4,6,7,9],e:"Porten gluten el blat, el sègol, l'ordi, la civada, l'espelta i el kamut (i els seus híbrids i derivats). L'arròs i el blat de moro no en porten, ni els pseudocereals com la quinoa, el fajol o l'amarant."},
+{t:"multi",c:"Cereals",q:"Un client celíac demana guarnició. Marqueu les opcions que són aptes (sense gluten).",o:["Cuscús","Arròs blanc","Quinoa","Bulgur","Polenta (blat de moro)","Pa de sègol","Amarant","Ordi perlat"],a:[1,2,4,6],e:"Cuscús i bulgur són blat, el pa de sègol i l'ordi perlat porten gluten. Arròs, quinoa, polenta i amarant en són lliures, sempre que l'etiqueta garanteixi que no hi ha contaminació creuada."},
+{t:"mc",c:"Cereals",q:"Quin d'aquests cereals porta gluten?",o:["Arròs","Blat de moro","Ordi","Quinoa"],a:2,e:"L'ordi porta gluten, com el blat, el sègol i la civada."},
+{t:"mc",c:"Cereals",q:"Quin d'aquests NO porta gluten?",o:["Espelta","Kamut","Fajol (blat negre)","Sègol"],a:2,e:"El fajol o blat negre és un pseudocereal sense gluten, malgrat el nom. Espelta i kamut són varietats de blat."},
+{t:"mc",c:"Cereals",q:"Quina llista té NOMÉS cereals amb gluten?",o:["Blat, sègol, ordi i civada","Blat, arròs, ordi i quinoa","Arròs, blat de moro i quinoa","Sègol, amarant i espelta"],a:0,e:"Blat, sègol, ordi i civada (més espelta i kamut). L'arròs, la quinoa i l'amarant no en porten."},
+{t:"tf",c:"Cereals",q:"L'espelta i el kamut són varietats de blat i, per tant, porten gluten.",a:true,e:"Sí: són blats antics i porten gluten. No són aptes per a celíacs."},
+{t:"tf",c:"Cereals",q:"El blat de moro porta gluten perquè al nom hi surt «blat».",a:false,e:"El blat de moro (panís) no porta gluten. Tampoc el fajol o blat negre."},
+{t:"mc",c:"Cereals",q:"Per què una cervesa normal no és apta per a celíacs?",o:["Perquè porta alcohol","Perquè es fa amb malta d'ordi","Perquè porta sucre","Perquè porta llevat"],a:1,e:"L'ordi porta gluten. Hi ha cerveses específiques «sense gluten»."},
+{t:"mc",c:"Cereals",q:"Quin símbol trobem als productes que garanteixen que no porten gluten?",o:["Una espiga barrada","Una gota de llet ratllada","Un peix","Una creu verda"],a:0,e:"L'espiga barrada, o la indicació «sense gluten»."},
+{t:"tf",c:"Cereals",q:"Un arròs és sempre segur per a un celíac, encara que sigui a granel.",a:false,e:"Els productes a granel no són aptes pel risc de contaminació creuada (camps, collita, transport i molins compartits). Cal que l'etiqueta ho garanteixi."},
+];
+const CARDS=[["Al·lèrgia","Resposta del sistema immunitari (IgE). Ràpida i pot ser greu: anafilàxia."],["Intolerància","No es pot digerir o metabolitzar l'aliment. Més lenta, sense sistema immunitari."],["Els 14 al·lèrgens","Gluten, crustacis, ous, peix, cacauets, soja, llet, fruits amb clofolla, api, mostassa, sèsam, sulfits, tramussos i mol·luscs."],["Traces i ocults","No hi ha quantitat mínima segura. Vigileu vinagre (sulfits), salses (soja, gluten) i pans (sèsam)."],["Anafilàxia","112, autoinjector a la cuixa (10 s) i posició segons com estigui. Sempre al metge."],["Cereals amb gluten","Blat, sègol, ordi, civada, espelta i kamut. Sense: arròs, blat de moro, quinoa, fajol."],["Lactosa","Falta lactasa. Segell «sense lactosa»: màxim 0,01 %."],["Pla de control","Compra (fitxa tècnica) · magatzem (a dalt i hermètic) · preparació (primer i amb estris propis) · servei (RD 126/2015)."]];
+const TC=["#d23f2c","#2f6fae","#2f7d3b","#c27b14","#7b4d8f","#2b8a8a"];
+const $=s=>document.querySelector(s);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+let S;
+function setupState(prev){const nt=prev?prev.teams.length:2;return {phase:"setup",nt,per:prev?prev.per:4,names:prev?prev.teams.map(t=>t.n):Array.from({length:6},(x,i)=>"Equip "+(i+1))}}
+function fillNames(n){while(n.length<6)n.push("Equip "+(n.length+1));return n}
+function newGame(){
+  const nt=S.nt,per=0,names=fillNames(S.names.slice());
+  const grp=q=>q.t=="order"?(/autoinjector/.test(q.q)?4:7):({"Conceptes":1,"Al·lèrgens":2,"Normativa":2,"Detecta":3,"Anafilàxia":4,"Intoleràncies":5,"Cereals":6,"Pla de control":7,"Sala":7})[q.c]||8;
+  const list=[1,2,3,4,5,6,7,8].flatMap(g=>{const ids=Q.map((q,i)=>i).filter(i=>grp(Q[i])==g);const ord=ids.filter(i=>Q[i].t=="order");return shuf(ids.filter(i=>Q[i].t!="order")).concat(ord)});
+  S={phase:"play",nt,per,names,teams:names.slice(0,nt).map((n,i)=>({n:n.trim()||"Equip "+(i+1),c:TC[i],pts:0,stk:0,best:0,right:0,time:0,asked:0})),list,k:0,res:[],pick:[],ans:null,ordS:null,mix:[]};
+  prep();render();
+}
+const N=()=>S.list.length;
+const nota=t=>t.asked?(Math.round(t.right/t.asked*100)/10).toString().replace(".",","):"–";
+const fmt=ms=>{const s=Math.max(0,ms)/1000;return s<60?s.toFixed(1).replace(".",",")+" s":Math.floor(s/60)+" min "+String(Math.floor(s%60)).padStart(2,"0")+" s"};
+function goNext(){S.auto=0;S.k++;if(S.k>=N())S.phase="end";else prep();render();document.getElementById("card").scrollIntoView?.({block:"start",behavior:"smooth"})}
+const tick=setInterval(()=>{if(!S||S.phase!="play")return;if(S.ans===null){const c=document.getElementById("clock");if(c)c.textContent="⏱ "+fmt(Date.now()-S.t0);return}if(!S.auto)return;const left=Math.ceil((S.auto-Date.now())/1000);if(left<=0){goNext();return}const a=document.getElementById("auto");if(a)a.textContent="Continua sol en "+left+" s"},200);
+const team=k=>S.teams[k%S.teams.length];
+function prep(){S.t0=Date.now();const q=Q[S.list[S.k]];S.pick=[];S.ans=null;S.ordS=q&&q.t=="order"?shuf(q.s.map((x,i)=>i)):null;if(q&&q.t=="mc")S.mix=shuf(q.o.map((x,i)=>i))}
+function rail(){
+  const b=$("#board"),tx=$("#tix");
+  if(S.phase=="setup"||S.phase=="cards"){b.innerHTML="";tx.innerHTML=Array.from({length:12},()=>`<div class="tk"></div>`).join("");return}
+  const cur=S.phase=="play"?team(S.k):null;
+  b.innerHTML=S.teams.map(t=>`<div class="pill ${t===cur?"cur":""}" style="--tc:${t.c}"><b>${t.pts}</b><span>${esc(t.n)}</span></div>`).join("");
+  tx.innerHTML=S.list.map((x,i)=>`<div class="tk ${S.res[i]===true?"ok":S.res[i]===false?"ko":""} ${i==S.k&&S.phase=="play"?"now":""}" style="--tc:${team(i).c}"></div>`).join("");
+}
+function head(q){return `<svg class="cat" viewBox="0 0 64 64" aria-hidden="true">${CAT[q.c]||""}</svg><div class="meta"><span>COMANDA <b>#${String(S.k+1).padStart(2,"0")}</b> de ${N()}</span><span>${q.c.toUpperCase()}</span><span class="clock" id="clock">⏱ ${fmt(S.ans===null?Date.now()-S.t0:S.lastT)}</span><span>Taula ${(S.list[S.k]%14)+1}</span></div>`+(S.teams.length>1?`<div class="turn" style="--tc:${team(S.k).c}">Torn: ${esc(team(S.k).n)}</div>`:"")}
+function fb(ok,txt,p){const t=team(S.k);return `<div class="fb"><span class="stamp ${ok?"ok":"ko"}">${ok?"SERVIT! +"+p+(S.fast?" ⚡":""):"REVISA-HO"}</span><span class="tm">Temps de resposta: <b>${fmt(S.lastT)}</b>${ok&&S.fast?" · ⚡ resposta ràpida +5":""}</span><p>${txt}</p><div class="row"><button class="go" data-act="next">${S.k+1<N()?(S.teams.length>1?"Torn de "+esc(team(S.k+1).n):"Següent comanda"):"Veure el resultat"}</button>${S.auto?`<span class="tm" id="auto">Continua sol en ${Math.ceil((S.auto-Date.now())/1000)} s</span><button class="ghost" data-act="pause">Atura</button>`:""}</div></div>`}
+function setup(c){
+  c.innerHTML=`<div class="meta"><span>ABANS DEL SERVEI</span><span>UD6</span></div><div class="setup">${CHEF}<p class="q" style="text-align:center">Prepareu la brigada de cuina</p>
+  <label>Quants equips jugueu?</label><div class="seg">${[1,2,3,4,5,6].map(n=>`<button class="op ${S.nt==n?"sel":""}" data-act="nt" data-n="${n}" aria-pressed="${S.nt==n}">${n}</button>`).join("")}</div>
+  <label>Noms dels equips</label><div class="names">${S.names.slice(0,S.nt).map((n,i)=>`<div style="--tc:${TC[i]}"><i></i><input id="tn${i}" data-i="${i}" maxlength="20" value="${esc(n)}" aria-label="Nom de l'equip ${i+1}"></div>`).join("")}</div>
+  <p class="hint" style="margin-top:14px">Els equips responen per torns. Cada encert val 10 punts (15 els plats i les ordenacions) i, amb 3 encerts seguits, l'equip guanya +5 de ratxa. Després de cada resposta, el joc s'espera amb la solució a la vista fins que premeu el botó per passar de comanda. Es compta el temps: si l'encerten ràpid (menys de 10 s, o 20 s als plats, cereals i ordenacions) guanyen +5 punts extra, i si hi ha empat guanya l'equip més ràpid. Surten totes les ${Q.length} preguntes seguides, ordenades per temes: cada equip en respondrà unes ${Math.round(Q.length/S.nt)}.</p>
+  <div class="row"><button class="go" data-act="start">Comença el servei</button><button class="ghost" data-act="cards">Repàs ràpid abans de jugar</button></div><p class="keys">Teclat: 1-4 per respondre · Enter o fletxa → per passar de comanda.</p></div>`;
+}
+function render(){
+  rail();
+  const c=$("#card");
+  if(S.phase=="setup")return setup(c);
+  if(S.phase=="cards"){c.innerHTML=`<div class="meta"><span>REPÀS RÀPID</span><span>UD6</span></div><p class="q">Abans del servei: intenteu dir-ho en veu alta i després toqueu la targeta.</p><div class="cards">${CARDS.map(k=>`<button class="cd" aria-expanded="false"><b>${k[0]}</b><span>${k[1]}</span></button>`).join("")}</div><div class="row"><button class="go" data-act="start">Comença el servei</button><button class="ghost" data-act="allc">Descobreix-ho tot</button><button class="ghost" data-act="back">Torna als equips</button></div>`;c.querySelectorAll(".cd").forEach(b=>b.onclick=()=>{const o=b.classList.toggle("on");b.setAttribute("aria-expanded",o)});return}
+  if(S.phase=="end")return end(c);
+  const q=Q[S.list[S.k]],done=S.ans!==null,p=S.lastP||0;
+  let h=head(q);
+  if(q.t=="mc"){
+    h+=`<p class="q">${q.q}</p><div class="opts ${q.o.length==2?"two":""}">`+S.mix.map(i=>{let cl="";if(done){if(i==q.a)cl="right";else if(i==S.ans)cl="wrong";if(i==S.ans)cl+=" mine"}return `<button class="op ${cl}" data-act="mc" data-i="${i}" ${done?"disabled":""}>${q.o[i]}</button>`}).join("")+`</div>`;
+    if(done)h+=fb(S.ans==q.a,q.e,p);
+  }else if(q.t=="tf"){
+    h+=`<p class="q">${q.q}</p><div class="opts two">`+[true,false].map(v=>{let cl="";if(done){if(v==q.a)cl="right";else if(v===S.ans)cl="wrong";if(v===S.ans)cl+=" mine"}return `<button class="op ${cl}" data-act="tf" data-v="${v}" ${done?"disabled":""}>${v?"Cert":"Fals"}</button>`}).join("")+`</div>`;
+    if(done)h+=fb(S.ans===q.a,q.e,p);
+  }else if(q.t=="multi"){
+    h+=`<p class="q">${q.q}</p><p class="hint">Marqueu-los tots i després premeu «Comprova».</p><div class="opts grid">`+q.o.map((o,i)=>{const on=S.pick.includes(i),inA=q.a.includes(i);let cl=on?"sel":"";if(done)cl=(on&&inA?"right":on&&!inA?"wrong":!on&&inA?"miss":"")+(on?" mine":"");return `<button class="op" data-act="al" data-i="${i}" aria-pressed="${on}" ${done?"disabled":""}>${o}</button>`}).join("")+`</div>`;
+    if(!done)h+=`<div class="row"><button class="go" data-act="check" ${S.pick.length?"":"disabled"}>Comprova</button></div>`;
+    else{const miss=q.a.filter(i=>!S.pick.includes(i)).map(i=>q.o[i]),extra=S.pick.filter(i=>!q.a.includes(i)).map(i=>q.o[i]);const ok=!miss.length&&!extra.length;h+=fb(ok,(ok?"":(miss.length?`Us n'heu deixat: <b>${miss.join(", ")}</b>. `:"")+(extra.length?`No són correctes: <b>${extra.join(", ")}</b>. `:""))+q.e,p)}
+  }else if(q.t=="dish"){
+    h+=`<p class="q">Quins dels 14 al·lèrgens porta aquest plat?</p><div class="dish plat"><svg class="dpic" viewBox="0 34 160 84" role="img" aria-label="Dibuix: ${q.d}">${DSH[q.d]||""}</svg><div><h3>${q.d}</h3><ul>${q.i.map(x=>`<li>${x}</li>`).join("")}</ul></div></div><p class="hint">Marqueu-los tots i després premeu «Comprova».</p><div class="opts grid">`+AL.map((a,i)=>{const on=S.pick.includes(i),inA=q.a.includes(i);let cl=on?"sel":"";if(done)cl=(on&&inA?"right":on&&!inA?"wrong":!on&&inA?"miss":"")+(on?" mine":"");return `<button class="op al ${cl}" style="--c:${a[1]}" data-act="al" data-i="${i}" aria-pressed="${on}" ${done?"disabled":""}><i aria-hidden="true"><svg viewBox="0 0 24 24">${IC[i]}</svg></i>${a[0]}</button>`}).join("")+`</div>`;
+    if(!done)h+=`<div class="row"><button class="go" data-act="check" ${S.pick.length?"":"disabled"}>Comprova</button></div>`;
+    else{const miss=q.a.filter(i=>!S.pick.includes(i)).map(i=>AL[i][0]),extra=S.pick.filter(i=>!q.a.includes(i)).map(i=>AL[i][0]);const ok=!miss.length&&!extra.length;h+=`<div class="dish" style="margin-top:14px"><b>Al·lèrgens del plat:</b><div class="plates">${q.a.map(i=>`<span class="al" style="--c:${AL[i][1]};display:inline-flex"><i><svg viewBox="0 0 24 24">${IC[i]}</svg></i>${AL[i][0]}</span>`).join("")}</div></div>`;h+=fb(ok,(ok?"":(miss.length?`Us n'heu deixat: <b>${miss.join(", ")}</b>. `:"")+(extra.length?`No hi són: <b>${extra.join(", ")}</b>. `:""))+q.e,p)}
+  }else{
+    const placed=S.pick;
+    h+=`<p class="q">${q.q}</p><p class="hint">Toqueu els passos en l'ordre correcte.</p><ol class="seq">`+q.s.map((x,i)=>{const pp=placed[i];let cl=pp!==undefined?"f":"";if(done)cl=pp===i?"right":"wrong";return `<li class="${cl}">${pp!==undefined?q.s[pp]:"&nbsp;"}</li>`}).join("")+`</ol>`;
+    if(!done){h+=`<div class="opts">`+S.ordS.filter(i=>!placed.includes(i)).map(i=>`<button class="op" data-act="ord" data-i="${i}">${q.s[i]}</button>`).join("")+`</div><div class="row"><button class="ghost" data-act="undo" ${placed.length?"":"disabled"}>Desfés</button></div>`}
+    else{const ok=placed.every((x,i)=>x===i);h+=fb(ok,(ok?"":"L'ordre correcte: "+q.s.map((x,i)=>`${i+1}. ${x}`).join(" · ")+". ")+q.e,p)}
+  }
+  c.innerHTML=h;
+}
+function grade(ok,p){S.auto=0;S.fast=false;const t=team(S.k);t.asked=(t.asked||0)+1;S.lastT=Date.now()-S.t0;t.time=(t.time||0)+S.lastT;S.res[S.k]=ok;S.lastP=0;if(ok){t.stk++;t.best=Math.max(t.best,t.stk);t.right++;const lim=p>10?20000:10000;S.fast=S.lastT<lim;S.lastP=p+(t.stk>=3?5:0)+(S.fast?5:0);t.pts+=S.lastP}else t.stk=0}
+function end(c){
+  const T=S.teams,solo=T.length==1;
+  const rk=T.slice().sort((a,b)=>b.pts-a.pts||b.right-a.right||(a.time||0)-(b.time||0));
+  const top=rk[0],tie=!solo&&rk[1]&&rk[1].pts==top.pts&&rk[1].right==top.right&&rk[1].time==top.time;const fast=!solo&&rk[1]&&rk[1].pts==top.pts&&!tie;
+  const pct=top.right/Math.max(1,top.asked||0);
+  const msg=solo?(pct==1?"Servei perfecte. Cap client en risc!":pct>=.75?"Molt bon servei. Repasseu els errors i ja ho teniu.":pct>=.5?"Servei acceptable, però hi ha hagut ensurts a sala.":"Avui el cap de cuina us fa repetir. Reviseu la unitat i torneu-hi!"):(tie?"Empat a la cuina!":"Guanya "+esc(top.n)+"!"+(fast?" (empat a punts, però ha estat més ràpid)":""));
+  const wrong=S.list.map((q,i)=>[Q[q],S.res[i]]).filter(x=>!x[1]).map(x=>x[0]);
+  const tm={};S.list.forEach((q,i)=>{const c=Q[q].c;tm[c]=tm[c]||[0,0];tm[c][1]++;if(S.res[i])tm[c][0]++});
+  const tema=`<p><b>Resultats per temes:</b></p><ul class="bytema">${Object.entries(tm).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([k,v])=>`<li class="${v[0]/v[1]<.5?"low":""}"><span>${k}</span><b>${v[0]} / ${v[1]}</b></li>`).join("")}</ul><p class="hint" style="margin-top:8px">Repasseu primer els temes en vermell.</p>`;
+  c.innerHTML=`<div class="meta"><span>TANCAMENT DE SERVEI</span><span>UD6</span></div><div class="end">${CHEF}<h2>${msg}</h2>
+  <ol class="rank">${rk.map((t,i)=>`<li style="--tc:${t.c}"><span class="pos">${i+1}</span><span class="nm"><i></i>${esc(t.n)}<small>${t.right}/${t.asked||0} encerts · millor ratxa ${t.best} · temps ${fmt(t.time||0)} (mitjana ${fmt((t.time||0)/Math.max(1,t.asked||0))})</small></span><span class="pt">${t.pts} punts<small>Nota: <b>${nota(t)}</b>/10</small></span></li>`).join("")}</ol>
+  ${tema}${wrong.length?`<p><b>Per repassar a classe:</b></p><ul class="rev">${wrong.map(q=>`<li><b>${q.q||q.d}</b>${q.e}</li>`).join("")}</ul>`:""}
+  <div class="row"><button class="go" data-act="copy">Copia els resultats</button><button class="ghost" data-act="cfg">Nova partida</button></div></div>`;
+}
+document.getElementById("rsb").addEventListener("click",ev=>{const b=ev.currentTarget;if(S.phase=="setup")return;if(!b.dataset.c){b.dataset.c=1;b.textContent="Segur? Torna a prémer";setTimeout(()=>{delete b.dataset.c;b.textContent="Reinicia"},3000);return}delete b.dataset.c;b.textContent="Reinicia";const keep=S.teams?S.teams.map(t=>t.n):null;S=setupState(S.teams?S:null);if(keep)S.names=fillNames(keep);render();scrollTo(0,0)});
+document.getElementById("fsb").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){const b=document.getElementById("fsb");b.textContent="Prem F11";setTimeout(()=>b.textContent="Pantalla completa",3000)}});
+document.addEventListener("fullscreenchange",()=>{document.getElementById("fsb").textContent=document.fullscreenElement?"Surt de pantalla completa":"Pantalla completa"});
+document.addEventListener("keydown",e=>{if(!S||e.target.tagName==="INPUT"||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(S.phase=="play"){
+    if(S.ans===null&&/^[1-9]$/.test(e.key)){const bs=[...document.querySelectorAll('#card [data-act=mc],#card [data-act=tf],#card [data-act=ord]')];const b=bs[+e.key-1];if(b){b.click();e.preventDefault()}return}
+    if(S.ans!==null&&(e.key==="Enter"||e.key==="ArrowRight")){const b=document.querySelector('[data-act=next]');if(b){b.click();e.preventDefault()}}
+  }});
+document.addEventListener("input",ev=>{const el=ev.target;if(el.matches(".names input"))S.names[+el.dataset.i]=el.value});
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button[data-act]");if(!b||b.disabled)return;
+  const act=b.dataset.act,q=S.phase=="play"?Q[S.list[S.k]]:null;
+  if(act=="nt"){S.nt=+b.dataset.n}
+  else if(act=="per"){S.per=+b.dataset.n}
+  else if(act=="start"){newGame();return}
+  else if(act=="cards"){S.phase="cards"}
+  else if(act=="back"){S.phase="setup"}
+  else if(act=="allc"){document.querySelectorAll(".cd").forEach(b=>{b.classList.add("on");b.setAttribute("aria-expanded","true")});return}
+  else if(act=="mc"){S.ans=+b.dataset.i;grade(S.ans==q.a,10)}
+  else if(act=="tf"){S.ans=b.dataset.v=="true";grade(S.ans===q.a,10)}
+  else if(act=="al"){const i=+b.dataset.i;S.pick=S.pick.includes(i)?S.pick.filter(x=>x!=i):[...S.pick,i]}
+  else if(act=="check"){S.ans=1;grade(q.a.length==S.pick.length&&q.a.every(i=>S.pick.includes(i)),15)}
+  else if(act=="ord"){S.pick=[...S.pick,+b.dataset.i];if(S.pick.length==q.s.length){S.ans=1;grade(S.pick.every((x,i)=>x===i),15)}}
+  else if(act=="undo"){S.pick=S.pick.slice(0,-1)}
+  else if(act=="next"){goNext();return}
+  else if(act=="pause"){S.auto=0}
+  else if(act=="again"){S.names=fillNames(S.teams.map(t=>t.n));newGame();return}
+  else if(act=="copy"){const per=S.per,d=new Date(),rk=S.teams.slice().sort((a,b)=>b.pts-a.pts||b.right-a.right||(a.time||0)-(b.time||0));const txt="Servei sense al·lèrgens (UD6) · "+d.toLocaleDateString("ca")+"\n"+rk.map((t,i)=>`${i+1}. ${t.n}: ${t.pts} punts · nota ${nota(t)}/10 · ${t.right}/${t.asked||0} encerts · temps ${fmt(t.time||0)}`).join("\n");const done=m=>{b.textContent=m;setTimeout(()=>b.textContent="Copia els resultats",2500)};navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>done("Copiat!"),()=>done("No s'ha pogut copiar")):done("No s'ha pogut copiar");return}
+  else if(act=="cfg"){S=setupState(S);S.names=fillNames(S.names);render();return}
+  render();
+  if(S.phase=="play"&&S.ans!==null&&["mc","tf","check","ord"].includes(act)){const f=document.querySelector(".fb");f&&f.scrollIntoView?.({block:"center",behavior:"smooth"})}
+});
+function start(d){if(d&&d.phase=='play'&&d.ans===null)d.t0=Date.now();if(d&&d.phase&&(d.phase=="setup"||(Array.isArray(d.list)&&d.list.every(i=>Q[i])&&Array.isArray(d.teams)))){S=d;render()}else{S=setupState(null);render()}}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
